@@ -1,0 +1,135 @@
+{
+  "version": "expert-writing-5.8.1",
+  "rules": [
+    {
+      "answerNodeId": "1773499116127",
+      "fallbackTitle": "回复 ",
+      "messageType": "status",
+      "subType": "task_progress",
+      "stage": "task_plan",
+      "parserId": "P_STATUS_TASK",
+      "sourceNodeIds": ["1773499116127"],
+      "emitOrder": 10
+    },
+    {
+      "answerNodeId": "1773499055590",
+      "fallbackTitle": "回复",
+      "messageType": "card",
+      "subType": "task_roadmap",
+      "stage": "task_plan",
+      "parserId": "P_CARD_TASK_ROADMAP",
+      "sourceNodeIds": ["1773509933494", "1773498786825"],
+      "emitOrder": 20
+    },
+    {
+      "answerNodeId": "1773511341368",
+      "fallbackTitle": "回复 ",
+      "messageType": "form",
+      "subType": "requirement_clarify",
+      "stage": "clarify",
+      "parserId": "P_FORM_CLARIFY",
+      "sourceNodeIds": ["1773511028794"],
+      "emitOrder": 30
+    },
+    {
+      "answerNodeId": "1773511866912",
+      "fallbackTitle": "回复 ",
+      "messageType": "form",
+      "subType": "requirement_deepen",
+      "stage": "clarify",
+      "parserId": "P_FORM_DEEPEN",
+      "sourceNodeIds": ["1773512521761"],
+      "emitOrder": 30
+    },
+    {
+      "answerNodeId": "1773512132235",
+      "fallbackTitle": "回复 ",
+      "messageType": "card",
+      "subType": "research_directions",
+      "stage": "research",
+      "parserId": "P_CARD_DIRECTIONS",
+      "sourceNodeIds": ["1773511935993", "1773512119057"],
+      "emitOrder": 30
+    },
+    {
+      "answerNodeId": "1773519726078",
+      "fallbackTitle": "回复",
+      "messageType": "card",
+      "subType": "reference_overview",
+      "stage": "research",
+      "parserId": "P_CARD_REFERENCES",
+      "sourceNodeIds": ["1773938670412"],
+      "emitOrder": 40
+    },
+    {
+      "answerNodeId": "1773517203873",
+      "fallbackTitle": "回复",
+      "messageType": "card",
+      "subType": "writing_outline",
+      "stage": "outline",
+      "parserId": "P_CARD_OUTLINE",
+      "sourceNodeIds": ["1777868556070", "1773516864338"],
+      "emitOrder": 50
+    },
+    {
+      "answerNodeId": "1773521959515",
+      "fallbackTitle": "直接回复 20",
+      "messageType": "card",
+      "subType": "writing_outline",
+      "stage": "outline",
+      "parserId": "P_CARD_OUTLINE",
+      "sourceNodeIds": ["1777868825202", "1773521895673"],
+      "emitOrder": 50
+    },
+    {
+      "answerNodeId": "1773517650891",
+      "fallbackTitle": "调查报告",
+      "messageType": "form",
+      "subType": "satisfaction",
+      "stage": "review",
+      "parserId": "P_FORM_SATISFACTION",
+      "sourceNodeIds": ["1773517650891"],
+      "emitOrder": 70
+    },
+    {
+      "answerNodeId": "17739490102960",
+      "fallbackTitle": "调查报告 (1)",
+      "messageType": "form",
+      "subType": "satisfaction",
+      "stage": "review",
+      "parserId": "P_FORM_SATISFACTION",
+      "sourceNodeIds": ["1778042847398", "17739490102960"],
+      "emitOrder": 70
+    },
+    {
+      "answerNodeId": "1775068524477",
+      "fallbackTitle": "直接回复 26",
+      "messageType": "card",
+      "subType": "short_article",
+      "stage": "writing",
+      "parserId": "P_CARD_SHORT_ARTICLE",
+      "sourceNodeIds": ["1775068276359"],
+      "emitOrder": 60
+    },
+    {
+      "answerNodeId": "1774851021884",
+      "fallbackTitle": "直接回复 25",
+      "messageType": "card",
+      "subType": "novel_chapter",
+      "stage": "writing",
+      "parserId": "P_CARD_NOVEL_CHAPTER",
+      "sourceNodeIds": ["1774850594915"],
+      "emitOrder": 60
+    },
+    {
+      "answerNodeId": "1773498707514",
+      "fallbackTitle": "直接回复",
+      "messageType": "text",
+      "subType": null,
+      "stage": "chat",
+      "parserId": "P_TEXT_LLM",
+      "sourceNodeIds": ["1773498656687"],
+      "emitOrder": 100
+    }
+  ]
+}

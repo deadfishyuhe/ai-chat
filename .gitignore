@@ -1,0 +1,16 @@
+# build output
+target/
+*.class
+*.log
+logs/
+upload/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# local secret overrides (never commit real credentials)
+src/main/resources/application-local.yml
+*.local.properties

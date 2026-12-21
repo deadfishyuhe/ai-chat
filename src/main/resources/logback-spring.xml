@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- 输出目录：由 application(-profile).yml 的 logging.file.path 配置，可自定义 -->
+    <springProperty name="LOG_PATH" source="logging.file.path" defaultValue="logs"/>
+    <property name="LOG_FILE" value="${LOG_PATH}/log_base.log"/>
+    <property name="SLOW_API_FILE" value="${LOG_PATH}/slow-api.log"/>
+    <property name="ERROR_LOG_FILE" value="${LOG_PATH}/log_error.log"/>
+
+    <!-- 慢接口单独文件，按天滚动 -->
+    <appender name="SLOW_API" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${SLOW_API_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${SLOW_API_FILE}.%d{yyyy-MM-dd}</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{frontSeq}] [%X{ip}] %-5level - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    <logger name="slowApi" level="INFO" additivity="false">
+        <appender-ref ref="SLOW_API"/>
+    </logger>
+
+    <logger name="com.cjsq.chat" level="INFO"/>
+    <logger name="com.cjsq.chat.filter" level="DEBUG"/>
+    <logger name="com.cjsq.chat.controller" level="INFO"/>
+    <!-- MyBatis Mapper SQL（含参数、结果）输出到控制台和日志文件 -->
+    
+    
+    <!-- SQL相关日志输出 -->
+	<logger name="org.springframework.data.mybatis" level="DEBUG"
+		additivity="false" />
+	<logger name="org.apache.ibatis" level="INFO" additivity="false" />
+	<logger name="org.mybatis.spring" level="INFO" additivity="false" />
+	<logger name="com.github.miemiedev.mybatis.paginator" level="INFO"
+		additivity="false" />
+
+	<logger name="com.apache.ibatis" level="DEBUG" />
+	<logger name="java.sql.Connection" level="DEBUG" />
+	<logger name="java.sql.Statement" level="DEBUG" />
+	<logger name="java.sql.PreparedStatement" level="DEBUG" />
+	<logger name="com.cjsq.chat.dao" level="TRACE" />
+
+    <!-- 按小时滚动 + 单文件超过 20MB 生成新文件 -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_FILE}.%d{yyyy-MM-dd.HH}.%i.log</fileNamePattern>
+            <maxFileSize>20MB</maxFileSize>
+            <maxHistory>168</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{frontSeq}] [%X{ip}] [%X{phone}] %-5level %logger{36} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    
+    <!-- ERROR 单独文件：按天滚动，当前文件名固定为 log_error.log -->
+    <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${ERROR_LOG_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${ERROR_LOG_FILE}.%d{yyyy-MM-dd}</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{frontSeq}] [%X{ip}] %-5level %logger{36} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- 测试环境：保留 24 小时、单文件 20MB、总容量 500MB -->
+    <springProfile name="test">
+        <appender name="FILE_TEST" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${LOG_FILE}</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${LOG_FILE}.%d{yyyy-MM-dd.HH}.%i.log</fileNamePattern>
+                <maxFileSize>20MB</maxFileSize>
+                <maxHistory>24</maxHistory>
+                <totalSizeCap>500MB</totalSizeCap>
+            </rollingPolicy>
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{frontSeq}] [%X{ip}] [%X{phone}] %-5level %logger{36} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE_TEST"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- 测试环境使用 FILE_TEST -->
+    <springProfile name="test">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE_TEST"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+
+    <!-- 生产环境或未指定 profile：使用 FILE -->
+    <springProfile name="!test">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+</configuration>

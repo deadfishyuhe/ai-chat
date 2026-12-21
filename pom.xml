@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.cjsq</groupId>
+        <artifactId>cjsq-ai-chat-parent</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../cjsq-ai-chat-parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>cjsq-ai-chat</artifactId>
+    <name>cjsq-ai-chat</name>
+    <packaging>jar</packaging>
+    <description>Web 层：Controller、启动类</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.cjsq</groupId>
+            <artifactId>cjsq-ai-chat-commons</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>com.cjsq</groupId>
+            <artifactId>cjsq-ai-chat-service</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>3.0.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <!-- 阿里 Druid 数据源 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>druid-spring-boot-3-starter</artifactId>
+            <version>1.2.25</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- 打包为可执行 jar，仅包含工程相关 jar，第三方依赖单独复制到 target/lib，方便部署时只替换主 jar -->
+        <finalName>cjsq-ai-chat</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.cjsq.chat.AiChatApplication</mainClass>
+                    <!-- 可选：支持热部署、分离 lib -->
+                    <fork>true</fork>
+                    <layout>ZIP</layout>
+                    <!-- 只把本工程相关 jar 打进可执行包，第三方依赖通过 maven-dependency-plugin 复制到 target/lib -->
+                    <includes>
+                        <include>
+                            <groupId>non-exists</groupId>
+                            <artifactId>non-exists</artifactId>
+                        </include>
+                        <include>
+                            <groupId>com.cjsq</groupId>
+                            <artifactId>cjsq-ai-chat-domain</artifactId>
+                        </include>
+                        <include>
+                            <groupId>com.cjsq</groupId>
+                            <artifactId>cjsq-ai-chat-commons</artifactId>
+                        </include>
+                        <include>
+                            <groupId>com.cjsq</groupId>
+                            <artifactId>cjsq-ai-chat-dao</artifactId>
+                        </include>
+                        <include>
+                            <groupId>com.cjsq</groupId>
+                            <artifactId>cjsq-ai-chat-service</artifactId>
+                        </include>
+                         <include>
+                            <groupId>com.cjsq</groupId>
+                            <artifactId>cjsq-easemob-im-core</artifactId>
+                        </include>
+                        <include>
+                            <groupId>com.cjsq</groupId>
+                            <artifactId>cjsq-easemob-im-spring-boot-starter</artifactId>
+                        </include>
+                    </includes>
+                </configuration>
+            </plugin>
+
+            <!-- 拷贝第三方依赖到 target/lib，部署时只需首次上传 lib，后续只替换 cjsq-ai-chat.jar -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <!-- 依赖 jar 输出目录，可按需修改 -->
+                            <outputDirectory>target/lib</outputDirectory>
+                            <excludeTransitive>false</excludeTransitive>
+                            <stripVersion>false</stripVersion>
+                            <includeScope>runtime</includeScope>
+                             <!-- 排除当前多模块工程里的自有模块，只拷贝第三方依赖，避免 MDEP-187 -->
+                			<excludeGroupIds>com.cjsq</excludeGroupIds>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 打包时排除资源配置文件，配置通过外部目录(config.path)加载，方便修改而无需重新打包 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!-- 常见 Spring Boot 配置文件 -->
+                        <exclude>**/application*.yml</exclude>
+                        <exclude>**/application*.yaml</exclude>
+                        <exclude>**/application*.properties</exclude>
+                        <!-- 日志与自定义配置 -->
+                        <exclude>**/*.xml</exclude>
+                        <exclude>**/*.properties</exclude>
+                        <!-- 静态 HTML 放 config/html 目录，方便修改不打包 -->
+                        <exclude>**/static/**/*.html</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

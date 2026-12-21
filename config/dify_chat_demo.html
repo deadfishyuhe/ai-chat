@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dify 聊天调用示例</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 20px auto; padding: 0 16px; }
+    h1 { font-size: 1.25rem; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; margin-bottom: 4px; font-weight: 500; }
+    input, select, textarea { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; }
+    textarea { min-height: 80px; resize: vertical; }
+    button { padding: 10px 20px; background: #1890ff; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #40a9ff; }
+    button:disabled { background: #d9d9d9; cursor: not-allowed; }
+    .row { display: flex; gap: 12px; }
+    .row .form-group { flex: 1; }
+    #output { margin-top: 16px; padding: 12px; background: #f5f5f5; border-radius: 6px; min-height: 120px; white-space: pre-wrap; font-size: 13px; line-height: 1.5; }
+    .log { color: #666; font-size: 12px; }
+    .error { color: #cf1322; }
+    .success { color: #389e0d; }
+    .chunk { color: #000; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Dify 聊天调用示例</h1>
+  <p class="log">需先登录获取 uid，再新增会话获取 conversationId，最后发送消息。</p>
+
+  <div class="form-group">
+    <label>API 基础地址</label>
+    <input type="text" id="baseUrl" value="https://your-domain.example.com/aichat/test/apiapp/sse" placeholder="http://localhost:8081/cjsqaichat">
+  </div>
+  <div class="form-group">
+    <label>AppKey（与 application.yml 中 app.unified-api.app-key 一致）</label>
+    <input type="text" id="appKey" value="your_app_key" placeholder="your_app_key">
+  </div>
+
+  <div class="row">
+    <div class="form-group">
+      <label>uid（登录后获取）</label>
+      <input type="number" id="uid" value="5" placeholder="5">
+    </div>
+    <div class="form-group">
+      <label>agentId</label>
+      <input type="number" id="agentId" value="1" placeholder="1">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <button type="button" id="btnAddConv">新增会话</button>
+    <span id="convIdDisplay" style="margin-left: 12px; color: #1890ff;"></span>
+  </div>
+
+  <div class="form-group">
+    <label>conversationId（新增会话后自动填充，或手动输入）</label>
+    <input type="text" id="conversationId" placeholder="新增会话后自动填充">
+  </div>
+
+  <div class="form-group">
+    <label>输入消息</label>
+    <textarea id="query" placeholder="你好，请介绍一下自己">你好</textarea>
+  </div>
+
+  <div class="form-group">
+    <button type="button" id="btnSend">发送（流式）</button>
+  </div>
+
+  <div class="form-group">
+    <label>输出</label>
+    <div id="output"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/blueimp-md5/2.19.0/js/md5.min.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    
+    // 简化日志输出函数，确保所有内容都能显示
+    const log = (msg, cls = '') => {
+      const el = $('output');
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = msg;
+      el.appendChild(div);
+      el.scrollTop = el.scrollHeight; // 自动滚动到底部
+    };
+
+    // 保留原签名逻辑
+    function buildSign(timestamp, appKey) {
+      const toSign = 'timestamp=' + timestamp + '&appKey=' + (appKey || '');
+      return md5(toSign).toUpperCase();
+    }
+
+    // 保留原参数构建逻辑
+    function buildParams(info, auth, appKey) {
+      const timestamp = String(Date.now());
+      const sign = buildSign(timestamp, appKey);
+      return new URLSearchParams({
+        timestamp,
+        info: JSON.stringify(info),
+        auth: JSON.stringify(auth),
+        sign
+      });
+    }
+
+    // 新增会话逻辑（保留不变）
+    $('btnAddConv').onclick = async () => {
+      const baseUrl = $('baseUrl').value.trim();
+      const appKey = $('appKey').value.trim();
+      const uid = parseInt($('uid').value, 10);
+      const agentId = parseInt($('agentId').value, 10);
+      const info = { agentId };
+      const auth = { uid };
+      const params = buildParams(info, auth, appKey);
+      $('output').innerHTML = '';
+      log('请求: POST https://your-domain.example.com/aichat/test/apiapp/app/dataset/addConversation.do');
+      log('info: ' + JSON.stringify(info));
+      try {
+        const res = await fetch('https://your-domain.example.com/aichat/test/apiapp/app/dataset/addConversation.do', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        });
+        const json = await res.json();
+        log('响应: ' + JSON.stringify(json, null, 2));
+        if (json.errorCode === '000000' && json.data && json.data.conversationId) {
+          $('conversationId').value = json.data.conversationId;
+          $('convIdDisplay').textContent = 'conversationId: ' + json.data.conversationId;
+          log('已填充 conversationId', 'success');
+        } else {
+          log('新增会话失败: ' + (json.msg || json.errorCode), 'error');
+        }
+      } catch (e) {
+        log('请求失败: ' + e.message, 'error');
+      }
+    };
+
+    // 核心修复：发送流式消息逻辑
+    $('btnSend').onclick = async () => {
+      const baseUrl = $('baseUrl').value.trim();
+      const appKey = $('appKey').value.trim();
+      const uid = parseInt($('uid').value, 10);
+      const conversationId = $('conversationId').value.trim();
+      const query = $('query').value.trim();
+      
+      // 基础校验
+      if (!conversationId || !query) {
+        log('请先新增会话并填写 conversationId 和 消息', 'error');
+        return;
+      }
+      
+      // 构建请求参数
+      const info = { conversationId: parseInt(conversationId, 10) || conversationId, query };
+      const auth = { uid };
+      const params = buildParams(info, auth, appKey);
+      
+      // 清空输出框，记录请求信息
+      $('output').innerHTML = '';
+      log('请求: POST ' + baseUrl + '/app/chat/send.do (SSE 流式)');
+      log('请求参数 info: ' + JSON.stringify(info, null, 2));
+      $('btnSend').disabled = true;
+
+      try {
+        // 发送 POST 请求
+        const res = await fetch(baseUrl + '/app/chat/send.do', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+        });
+
+        // 校验 HTTP 状态
+        if (!res.ok) {
+          const text = await res.text();
+          log(`HTTP 错误 ${res.status}: ${text}`, 'error');
+          return;
+        }
+
+        // 关键修复1：正确的 SSE 流解析（按 \n\n 分割，而非 \n）
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let answerContent = ''; // 存储完整的回答内容
+        
+        log('开始接收流式响应...');
+
+        // 循环读取流数据
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          // 流读取完成
+          if (done) {
+            if (buffer) {
+              processLine(buffer); // 处理最后一段未分割的内容
+            }
+            break;
+          }
+
+          // 解码并拼接数据
+          buffer += decoder.decode(value, { stream: true });
+          
+          // 关键修复2：按 SSE 标准分隔符 \n\n 分割（而非单个 \n）
+          const lines = buffer.split('\n\n');
+          buffer = lines.pop() || ''; // 最后一段可能不完整，留到下一次处理
+
+          // 处理每一行有效数据
+          lines.forEach(line => processLine(line.trim()));
+        }
+
+        log('\n--- 流式响应接收完成 ---', 'success');
+        log('最终回答: ' + answerContent, 'success');
+
+      } catch (e) {
+        log('请求异常: ' + e.message, 'error');
+        console.error('流式请求错误详情:', e); // 控制台输出详细错误
+      } finally {
+        $('btnSend').disabled = false;
+      }
+
+      // 关键修复3：统一的行处理函数（兼容多种返回格式）
+      function processLine(line) {
+        if (!line) return;
+
+        // 去掉 SSE 前缀 "data: "
+        let data = line.startsWith('data: ') ? line.slice(6).trim() : line;
+        
+        // 跳过结束信号
+        if (data === '[DONE]') return;
+
+        try {
+          // 解析 JSON 数据
+          const obj = JSON.parse(data);
+          
+          // 关键修复4：兼容多种返回格式的 answer 字段
+          let answer = '';
+          if (obj.answer !== undefined) {
+            answer = obj.answer;
+          } else if (obj.data && obj.data.answer) {
+            answer = obj.data.answer;
+          } else if (obj.content) {
+            answer = obj.content; // 兼容其他可能的字段名
+          }
+
+          // 如果有回答内容，直接追加显示
+          if (answer) {
+            answerContent += answer; // 累加完整回答
+            // 实时更新输出框（直接追加，简化 DOM 操作）
+            const outputEl = $('output');
+            // 移除最后一行的临时标记（如果有）
+            if (outputEl.lastChild && outputEl.lastChild.id === 'real-time-answer') {
+              outputEl.lastChild.textContent = answerContent;
+            } else {
+              // 新增行显示实时回答
+              const answerDiv = document.createElement('div');
+              answerDiv.id = 'real-time-answer';
+              answerDiv.className = 'chunk';
+              answerDiv.textContent = answerContent;
+              outputEl.appendChild(answerDiv);
+            }
+            outputEl.scrollTop = outputEl.scrollHeight;
+          } else {
+            // 输出其他事件信息（非回答内容）
+            log(`[事件] ${JSON.stringify(obj, null, 2)}`);
+          }
+
+        } catch (e) {
+          // 非 JSON 格式的内容直接输出（兼容原始文本）
+          log(`[原始响应] ${data}`);
+        }
+      }
+    };
+  </script>
+</body>
+</html>

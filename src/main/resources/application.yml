@@ -1,0 +1,261 @@
+# yaml-language-server: $schema=application-yaml.schema.json
+server:
+  port: 8081
+  servlet:
+    context-path: /cjsqaichat
+   # 请求头过大时报 Request header is too large，默认约 8KB，按需调大（如 Cookie/Token 很长时）
+  tomcat:
+    max-http-header-size: 32KB
+
+# 加载配置文件路径：为空则从 resources 下加载；不为空则加载指定路径下配置文件（路径以 / 结尾），用于部署时加载外部配置
+config:
+  path:
+  # 静态 HTML 目录（相对工作目录，如 ./config/html/），与 config.path 同级，方便修改不打包
+  html-path: ./config/html/
+# Structured 节点规则：优先读外部文件，改 Dify 节点 ID 后重启即可生效，无需重新打包
+structured:
+  rules:
+    location: file:./config/structured/expert-writing-node-rules.json
+  chat:
+  # 流式分片照常推送（打字机）；澄清类会截断「问题1」之后，fields 挂在 done.expandInfo（单对象）
+    suppress-stream-chunks: false
+    # SSE 每次响应 content/messages 日志截断长度（字符）
+    sse-log-content-max: 500
+    # 支持结构化澄清/深化表单的最低 App 版本（含该版本）；空=该端一律旧逻辑（全文流式、不挂澄清 expandInfo）
+    # 上线新 App 后改成真实版本号，如 "3.2.0"
+    clarify-form-min-version:
+      android: ""
+      ios: ""
+    # H5/小程序等非 App 是否走新逻辑
+    clarify-form-enable-for-non-app: true
+spring:
+  application:
+    name: cjsq-ai-chat
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    # Redis：由 Spring Boot 自动装配 Lettuce，密码可通过环境变量 REDIS_PASSWORD 注入
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 200
+          max-idle: 100
+          min-idle: 10
+          max-wait: 10000ms
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/testaichat_db?autoReconnect=true&useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2b8&useSSL=false&allowMultiQueries=true
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 60000
+      test-while-idle: true
+      validation-query: SELECT 1
+      # 监控统计（可选：开启后可用 /druid 控制台）
+      filter:
+        stat:
+          enabled: true
+        wall:
+          enabled: true
+      web-stat-filter:
+        enabled: true
+      stat-view-servlet:
+        enabled: true
+        url-pattern: /druid/*
+        login-username: ${DRUID_LOGIN_USERNAME:admin}
+        login-password: ${DRUID_LOGIN_PASSWORD:}
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+
+# 日志：输出目录由 logging.file.path 自定义，logback 按小时滚动、单文件超 20MB 切分；控制台输出 frontSeq/ip/phone
+logging:
+  file:
+    path: logs
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{frontSeq}] [%X{ip}] [%X{phone}] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.cjsq.chat: INFO
+    com.cjsq.chat.filter: INFO
+    com.cjsq.chat.controller: INFO
+    com.cjsq.chat.commons.http: DEBUG
+    com.cjsq.chat.commons.redis: DEBUG
+    com.cjsq.chat.commons.oss: DEBUG
+
+# MyBatis：Dao 扫描与 Mapper XML 位置（XML 在 cjsq-ai-chat-dao 模块）
+mybatis:
+  mapper-locations: classpath*:com/cjsq/chat/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # 控制台输出完整 SQL（含参数、结果）
+    #log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 使用 SLF4J，SQL 会通过 Logback 输出到控制台和日志文件（需配合 logback 中 com.cjsq.chat.dao 为 DEBUG）
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+
+# 1.4 非 SSE 接口统一请求/响应配置；3.1 配置列表从表 sys_user_config 读取
+app:
+  expert-svc:
+    # 管理端调用 /internal/expertService/* 时请求头 X-Internal-Key；生产务必覆盖
+    internal-api-key: "change-me-expert-svc-internal"
+    # 实名核验第三方（对应原 sys 属性 REALNAME_URL / REALNAME_APPCODE）；密钥建议环境变量注入
+    realname-url: ${REALNAME_URL:}
+    realname-appcode: ${REALNAME_APPCODE:}
+    # cjsq-pay 业务通知加签 key，须与 sys_pay_config.notify_key 一致
+    notify-key: ${EXPERT_SVC_PAY_NOTIFY_KEY:change-me-pay-notify}
+  unified-api:
+    app-key: "your_app_key"
+    exclude-paths: ["sse", "stream", "/app/dify/", "/app/direct/", "/internal/", "/pay/notify/",".html"]
+    log-id: "CHAT"
+    slow-api-time-limit: 3000
+    default-info-max-len: 3000
+    info-len-5000-apis:
+      - /app/agent/save.do
+    info-len-30000-apis:
+      - /app/dataset/addText.do
+  async:
+    chat-stream:
+      core-pool-size: 10
+      max-pool-size: 50
+      queue-capacity: 500
+      keep-alive-seconds: 60
+      thread-name-prefix: chat-stream-
+  upload:
+    base-path: upload
+    url-prefix: /upload
+    # 3.10 uploadFiles.do 单文件最大（MB），需 <= spring.servlet.multipart.max-file-size
+    max-file-size-mb: 15
+    # 3.3 getImagesUrl.do 图片上传
+    image:
+      max-size-mb: 5
+      max-count: 9
+      allowed-path-prefix: cjsq_img/
+  dataset-upload:
+    scheduler:
+      enabled: true
+      scan-cron: "0 */5 * * * ?"
+      max-concurrent-users: 4
+      # 每轮最多轮询多少条任务
+      max-dispatch-per-scan: 8
+      embedding-enabled: true
+      embedding-scan-cron: "0 */5 * * * ?"
+      max-embedding-poll-per-scan: 20
+      # 嵌入超时时间设置
+      embedding-timeout-minutes: 30
+      # Dify 同阶段无 segment 进展视为卡死（标失败释放槽位）
+      embedding-stuck-detection-enabled: true
+      embedding-stuck-minutes: 30
+      # 无 batch、等 Dify 工作流回调超时（分钟），超时后标失败释放槽位
+      callback-timeout-minutes: 30
+      callback-timeout-scan-enabled: true
+      callback-timeout-scan-cron: "0 */5 * * * ?"
+      max-callback-timeout-fail-per-scan: 200
+      timeout-scan-enabled: true
+      # 2小时轮询一次
+      timeout-scan-cron: "0 0 */2 * * ?"
+      # 3小时没回调视为失败
+      running-timeout-minutes: 180
+      max-timeout-fail-per-scan: 200
+  crawl:
+    scheduler:
+      enabled: true
+      scan-cron: "0 */5 * * * ?"
+      max-concurrent-tasks: 4
+      max-dispatch-per-scan: 8
+      timeout-scan-enabled: true
+      timeout-scan-cron: "0 */10 * * * ?"
+      running-timeout-minutes: 30
+      max-timeout-fail-per-scan: 200
+      
+  agent-virtual-stats:
+    scheduler:
+      enabled: true
+      # 每日 00:05 写入虚拟日增量（Asia/Shanghai 由代码取自然日）
+      cron: "0 5 0 * * ?"
+      
+      # 环信 IM（cjsq-easemob-im）；enabled=false 时不加载 Bean
+cjsq:
+# MobTech 秒验一键登录（服务端置换号码）；密钥请用环境变量注入，勿提交真实 Secret
+  secverify:
+    enabled: false
+    app-key: ${SECVERIFY_APP_KEY:}
+    app-secret: ${SECVERIFY_APP_SECRET:}
+    api-url: https://identify-verify.dutils.com/auth/auth/sdkClientFreeLogin
+    timeout-ms: 8000
+    # 本地联调可开 mock；生产务必 false
+    mock-enabled: false
+    mock-phone: ""
+    # Sign in with Apple（App 授权绑机登录）；密钥/BundleId 请用环境变量注入
+  apple:
+    enabled: false
+    bundle-id: ${APPLE_BUNDLE_ID:}
+    jwks-url: https://appleid.apple.com/auth/keys
+    issuer: https://appleid.apple.com
+    timeout-ms: 8000
+    jwks-cache-seconds: 3600
+    ticket-ttl-seconds: 600
+    clock-skew-seconds: 60
+    # 本地联调可开 mock；生产务必 false
+    mock-enabled: false
+    mock-sub: mock_apple_sub
+    mock-email: ""
+    # 调用 cjsq-pay 微信授权（App 绑定手机号登录）
+  pay:
+    enabled: false
+    base-url: ${PAY_BASE_URL:http://127.0.0.1:8805/pay}
+    app-id: ${PAY_APP_ID:U001}
+    app-key: ${PAY_APP_KEY:}
+    auth-user-path: /app/wx/getAuthUser.do
+    mini-phone-login-path: /app/wx/miniPhoneLogin.do
+    mini-auth-user-path: /app/wx/getMiniAuthUser.do
+    # 专家服务包支付：微信下单 / H5 下单 / 查单（相对 base-url）
+    wx-pay-path: /app/wx/pay.do
+    wx-h5-pay-path: /app/wx/h5pay.do
+    wx-query-path: /app/wx/queryOrder.do
+    timeout-ms: 8000
+    wx-ticket-ttl-seconds: 600
+    mock-enabled: false
+    mock-openid: mock_openid
+    mock-unionid: mock_unionid
+    mock-nickname: 微信用户
+    mock-avatar: ""
+  easemob:
+    enabled: true
+    host: ngi-a1.easemob.com
+    org-name: ${EASEMOB_ORG_NAME:your-org}
+    app-name: ${EASEMOB_APP_NAME:your-app}
+    client-id: ${EASEMOB_CLIENT_ID:}
+    client-secret: ${EASEMOB_CLIENT_SECRET:}
+    default-user-password: ${EASEMOB_DEFAULT_USER_PASSWORD:}
+    app-token-refresh-ahead-seconds: 300
+    # 服务端代发卡片消息的发送方 username，默认 admin
+    message-sender: admin
+    # 新注册用户环信 username（msg_account）前缀，与其它共用环信 App 的系统区分
+    hx-account-prefix: ac
+     # 存量用户环信账号一次性补建（默认关闭；到点执行一次后请 enabled=false）
+    backfill:
+      enabled: false
+      # 计划执行时刻（Asia/Shanghai），例：2026-07-07 10:20:00
+      run-at: ""
+      check-cron: "0 * * * * ?"
+      page-size: 60
+      batch-interval-ms: 2000
+      sync-profile: true
+      lock-timeout-seconds: 7200
+  im:
+    # customEvent → 环信 from；新增通知类型仅在此加一行
+    notify-senders:
+      share_notify: sys_share_notifyuser
+      default: admin

@@ -1,0 +1,8 @@
+# 测试环境：日志输出目录可自定义
+logging:
+  file:
+    path: ${LOG_PATH}
+  level:
+    root: INFO
+    com.wuwu.chat: DEBUG
+    com.wuwu.chat.filter: DEBUG

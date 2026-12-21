@@ -1,0 +1,7 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spring Boot application.yml",
+  "description": "Permissive schema for IDE validation only; runtime uses Spring Boot binding.",
+  "type": "object",
+  "additionalProperties": true
+}

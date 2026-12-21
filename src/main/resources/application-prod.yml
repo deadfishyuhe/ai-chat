@@ -1,0 +1,8 @@
+# 生产环境：日志输出目录可自定义（如 /var/log/wuwu-ai-chat）
+logging:
+  file:
+    path: ${LOG_PATH:/var/log/wuwu-ai-chat}
+  level:
+    root: INFO
+    com.cjsq.chat: INFO
+    com.cjsq.chat.filter: INFO
